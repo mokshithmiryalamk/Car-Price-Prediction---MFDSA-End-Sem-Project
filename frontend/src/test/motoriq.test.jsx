@@ -2,6 +2,12 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import {
+  fetchMetadata,
+  resolveApiBaseUrl,
+  submitPrediction,
+  validateMetadataContract,
+} from "../services/api";
 import { formatInr, formatLakh, formatModelLabel } from "../utils/formatters";
 import {
   buildPredictPayload,
@@ -174,5 +180,49 @@ describe("MOTORIQ App Integration", () => {
     const yearInput = screen.getByLabelText(/Manufacturing Year/i);
     fireEvent.change(yearInput, { target: { value: "2015" } });
     expect(screen.queryByText("-₹1,25,000")).not.toBeInTheDocument();
+  });
+});
+
+describe("Production API Configuration and Error Handling", () => {
+  it("enforces HTTPS non-localhost VITE_API_URL in production", () => {
+    expect(() => resolveApiBaseUrl({ PROD: true, VITE_API_URL: "" })).toThrow(/not configured/i);
+    expect(() =>
+      resolveApiBaseUrl({ PROD: true, VITE_API_URL: "http://motoriq-backend.onrender.com" })
+    ).toThrow(/HTTPS/i);
+    expect(() =>
+      resolveApiBaseUrl({ PROD: true, VITE_API_URL: "https://localhost:8000" })
+    ).toThrow(/localhost/i);
+    expect(
+      resolveApiBaseUrl({ PROD: true, VITE_API_URL: "https://motoriq-backend.onrender.com/" })
+    ).toBe("https://motoriq-backend.onrender.com");
+  });
+
+  it("rejects incomplete metadata contracts", () => {
+    expect(validateMetadataContract(MOCK_METADATA)).toBe(true);
+    expect(validateMetadataContract({ supported_brands: ["Maruti"] })).toBe(false);
+  });
+
+  it("handles HTTP 500 and invalid JSON cleanly", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({ detail: "Internal error" }),
+      })
+    );
+    await expect(submitPrediction({ brand: "Maruti" })).rejects.toThrow(/HTTP 500/i);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError("Unexpected token");
+        },
+      })
+    );
+    await expect(fetchMetadata()).rejects.toThrow(/invalid JSON/i);
   });
 });

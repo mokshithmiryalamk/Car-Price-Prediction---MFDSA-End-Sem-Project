@@ -200,7 +200,7 @@ export function ValuationStudio({
             <strong>Loading Model 8 contract from FastAPI backend...</strong>
             <p>
               If the backend is waking from a Render Free sleep state, initial response may take up
-              to 25 seconds.
+              to 60 seconds.
             </p>
           </div>
         </div>

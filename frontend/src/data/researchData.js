@@ -60,7 +60,7 @@ export const EDA_FIGURES = [
     src: "/figures/02_outlier_km_driven.png",
     cell: 23,
     title: "Outlier Detection in Kilometers Driven",
-    caption: "Odometer distribution showing high-mileage commercial/fleet outliers up to 2.36M km.",
+    caption: "Odometer distribution showing extreme high-mileage outliers up to 2.36M km; retained in the cleaned dataset.",
   },
   {
     id: "fig-03",
