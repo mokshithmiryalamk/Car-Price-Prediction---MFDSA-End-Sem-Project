@@ -1,4 +1,8 @@
 {
+  "project_name": "MOTORIQ",
+  "project_title": "MOTORIQ \u2014 Vehicle Price Analysis & Prediction System",
+  "tagline": "Automotive Intelligence. Driven by Data.",
+  "original_academic_project_title": "Vehicle Price Analysis (MFDSA End-Sem Project)",
   "academic_baseline_commit": "31f5839e999591a7b94d1a45c0c4b5f1c0147195",
   "dataset_path": "archive/Car details v3.csv",
   "dataset_sha256": "1B2A30B2F36FD246366773FE5375399692F1A113890AD2A6D464B8C8DEAADADB",
@@ -12,7 +16,7 @@
   ],
   "duplicates_removed": 1202,
   "model_name": "Model 8 (Full Model + Brand + Vehicle Model)",
-  "model_version": "1.0.0",
+  "model_version": "MOTORIQ_LinearRegression_Model8_v1",
   "schema_version": "1.0.0",
   "algorithm": "sklearn.linear_model.LinearRegression",
   "algorithm_params": {
@@ -4389,8 +4393,8 @@
   "serialization_parity_max_abs_diff": 0.0,
   "artifact": {
     "filename": "artifacts/model_bundle.joblib",
-    "size_bytes": 47850,
-    "sha256": "9C847DEEAC971A73FAAA93618C1EA9871C5822316C3191F1F5F6E1F88FA139D9"
+    "size_bytes": 47918,
+    "sha256": "829EE0C259838C265ABF3E08B7CF788C6C27B9FF45845E1A40C32E9D22817C22"
   },
   "environment": {
     "python_version": "3.13.9",

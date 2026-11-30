@@ -25,7 +25,11 @@ BUNDLE_PATH = ARTIFACTS_DIR / "model_bundle.joblib"
 METADATA_PATH = ARTIFACTS_DIR / "model_metadata.json"
 
 ACADEMIC_BASELINE_COMMIT = "31f5839e999591a7b94d1a45c0c4b5f1c0147195"
-MODEL_VERSION = "1.0.0"
+PROJECT_NAME = "MOTORIQ"
+PROJECT_TITLE = "MOTORIQ — Vehicle Price Analysis & Prediction System"
+PROJECT_TAGLINE = "Automotive Intelligence. Driven by Data."
+ORIGINAL_ACADEMIC_TITLE = "Vehicle Price Analysis (MFDSA End-Sem Project)"
+MODEL_VERSION = "MOTORIQ_LinearRegression_Model8_v1"
 SCHEMA_VERSION = "1.0.0"
 FIXED_REFERENCE_YEAR = 2026
 
@@ -245,6 +249,8 @@ def reproduce_and_export() -> dict:
         "supported_transmissions": supported_transmissions,
         "supported_owners": supported_owners,
         "numeric_ranges": numeric_ranges,
+        "unseen_in_train_brands": unseen_in_train_brands,
+        "unseen_in_train_models_count": len(unseen_in_train_models),
         "model_version": MODEL_VERSION,
         "schema_version": SCHEMA_VERSION,
     }
@@ -259,6 +265,10 @@ def reproduce_and_export() -> dict:
     max_abs_parity_diff = float(np.max(np.abs(y_pred - y_pred_loaded)))
 
     metadata = {
+        "project_name": PROJECT_NAME,
+        "project_title": PROJECT_TITLE,
+        "tagline": PROJECT_TAGLINE,
+        "original_academic_project_title": ORIGINAL_ACADEMIC_TITLE,
         "academic_baseline_commit": ACADEMIC_BASELINE_COMMIT,
         "dataset_path": "archive/Car details v3.csv",
         "dataset_sha256": dataset_sha256,

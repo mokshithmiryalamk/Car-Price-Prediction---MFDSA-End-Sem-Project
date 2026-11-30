@@ -99,9 +99,13 @@ def create_app(model_state: LoadedModelState | None = None) -> FastAPI:
         yield
 
     app = FastAPI(
-        title="Vehicle Price Analysis API",
+        title="MOTORIQ — Vehicle Price Prediction API",
         version="1.0.0",
-        description="Stateless inference API for the preserved Model 8 LinearRegression.",
+        description=(
+            "Stateless vehicle selling price inference API powered by the original Model 8 "
+            "Linear Regression implementation, with validated vehicle inputs and reproducible "
+            "academic research metadata."
+        ),
         lifespan=lifespan,
     )
     app.state.model_state = model_state
@@ -160,6 +164,15 @@ def create_app(model_state: LoadedModelState | None = None) -> FastAPI:
     async def get_metadata(request: Request) -> dict[str, Any]:
         state = _require_model(request)
         return {
+            "project_identity": {
+                "brand": "MOTORIQ",
+                "title": "MOTORIQ — Vehicle Price Analysis & Prediction System",
+                "tagline": "Automotive Intelligence. Driven by Data.",
+                "disclaimer": (
+                    "MOTORIQ is an educational regression demonstration based on historical data, "
+                    "not a certified vehicle appraisal or current-market valuation service."
+                ),
+            },
             "model_version": state.model_version,
             "schema_version": state.schema_version,
             "fixed_reference_year": state.fixed_reference_year,
@@ -173,6 +186,11 @@ def create_app(model_state: LoadedModelState | None = None) -> FastAPI:
             "numeric_features": state.numeric_ranges,
             "historical_metrics": state.historical_metrics,
             "reproduced_metrics": state.reproduced_metrics,
+            "category_support": {
+                "unseen_in_train_brands": state.unseen_in_train_brands,
+                "unseen_in_train_models_count": state.unseen_in_train_models_count,
+                "note": "Rare variants absent from the 80% training split receive zero weight for their variant dummy column.",
+            },
             "limitations": [
                 "Model 8 is an unconstrained OLS LinearRegression and may return negative estimates for out-of-distribution profiles.",
                 "Original preprocessing stripped ' kmpl' from mileage, coercing CNG/LPG ' km/kg' entries to NaN before median imputation.",

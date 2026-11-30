@@ -96,7 +96,11 @@ def test_health_ready(client):
     resp = client.get("/health")
     assert resp.status_code == 200
     data = resp.json()
-    assert data == {"status": "ok", "model_loaded": True, "model_version": "1.0.0"}
+    assert data == {
+        "status": "ok",
+        "model_loaded": True,
+        "model_version": "MOTORIQ_LinearRegression_Model8_v1",
+    }
 
 
 def test_health_and_predict_unavailable_when_model_missing():
@@ -168,6 +172,7 @@ def test_metadata_endpoint(client):
     resp = client.get("/api/v1/metadata")
     assert resp.status_code == 200
     data = resp.json()
+    assert data["project_identity"]["brand"] == "MOTORIQ"
     assert data["fixed_reference_year"] == 2026
     assert data["feature_count"] == 1383
     assert len(data["supported_brands"]) == 32

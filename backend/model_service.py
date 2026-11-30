@@ -51,6 +51,8 @@ class LoadedModelState:
     schema_version: str
     historical_metrics: dict[str, float]
     reproduced_metrics: dict[str, float]
+    unseen_in_train_brands: list[str]
+    unseen_in_train_models_count: int
 
 
 def load_verified_model(
@@ -125,6 +127,8 @@ def load_verified_model(
         schema_version=str(bundle["schema_version"]),
         historical_metrics=dict(metadata["historical_metrics"]),
         reproduced_metrics=dict(metadata["reproduced_metrics"]),
+        unseen_in_train_brands=list(bundle.get("unseen_in_train_brands", [])),
+        unseen_in_train_models_count=int(bundle.get("unseen_in_train_models_count", 0)),
     )
 
 
