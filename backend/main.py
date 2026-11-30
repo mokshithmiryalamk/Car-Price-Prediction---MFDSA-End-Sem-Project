@@ -44,21 +44,35 @@ class MaxBodySizeMiddleware:
             except ValueError:
                 pass
 
+        received_chunks: list[bytes] = []
         received_bytes = 0
+        more_body = True
 
-        async def limited_receive() -> dict[str, Any]:
-            nonlocal received_bytes
+        while more_body:
             message = await receive()
+            if message["type"] == "http.disconnect":
+                return
             if message["type"] == "http.request":
-                received_bytes += len(message.get("body", b""))
+                chunk = message.get("body", b"")
+                received_bytes += len(chunk)
                 if received_bytes > self.max_bytes:
-                    raise _PayloadTooLargeError()
-            return message
+                    await self._send_413(send)
+                    return
+                if chunk:
+                    received_chunks.append(chunk)
+                more_body = message.get("more_body", False)
 
-        try:
-            await self.app(scope, limited_receive, send)
-        except _PayloadTooLargeError:
-            await self._send_413(send)
+        full_body = b"".join(received_chunks)
+        body_sent = False
+
+        async def replay_receive() -> dict[str, Any]:
+            nonlocal body_sent
+            if not body_sent:
+                body_sent = True
+                return {"type": "http.request", "body": full_body, "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay_receive, send)
 
     @staticmethod
     async def _send_413(send: Any) -> None:
@@ -188,6 +202,7 @@ def create_app(model_state: LoadedModelState | None = None) -> FastAPI:
             "reproduced_metrics": state.reproduced_metrics,
             "category_support": {
                 "unseen_in_train_brands": state.unseen_in_train_brands,
+                "unseen_in_train_models": state.unseen_in_train_models,
                 "unseen_in_train_models_count": state.unseen_in_train_models_count,
                 "note": "Rare variants absent from the 80% training split receive zero weight for their variant dummy column.",
             },

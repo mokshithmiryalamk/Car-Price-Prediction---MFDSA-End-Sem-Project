@@ -33,8 +33,8 @@ class PredictRequest(BaseModel):
     @field_validator("max_power", "mileage", mode="before")
     @classmethod
     def _reject_bool_and_nonfinite(cls, value: Any) -> float:
-        if isinstance(value, bool):
-            raise ValueError("Boolean values are not valid for numeric fields.")
+        if isinstance(value, (bool, str)):
+            raise ValueError("Numeric fields require an actual JSON number (strings and booleans are rejected).")
         try:
             num = float(value)
         except (TypeError, ValueError) as exc:

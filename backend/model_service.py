@@ -18,6 +18,9 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_BUNDLE_PATH = ROOT_DIR / "artifacts" / "model_bundle.joblib"
 DEFAULT_METADATA_PATH = ROOT_DIR / "artifacts" / "model_metadata.json"
 EXPECTED_FEATURE_COUNT = 1383
+TRUSTED_DEFAULT_BUNDLE_SHA256 = (
+    "829EE0C259838C265ABF3E08B7CF788C6C27B9FF45845E1A40C32E9D22817C22"
+)
 
 
 class ModelUnavailableError(RuntimeError):
@@ -52,6 +55,7 @@ class LoadedModelState:
     historical_metrics: dict[str, float]
     reproduced_metrics: dict[str, float]
     unseen_in_train_brands: list[str]
+    unseen_in_train_models: list[str]
     unseen_in_train_models_count: int
 
 
@@ -71,9 +75,15 @@ def load_verified_model(
     except Exception as exc:
         raise ModelUnavailableError("Model metadata is unreadable.") from exc
 
-    meta_sha = (metadata.get("artifact") or {}).get("sha256", "").upper()
+    is_default_bundle = bundle_path is None and not os.getenv("VPA_MODEL_PATH")
+    meta_sha = str((metadata.get("artifact") or {}).get("sha256", "")).strip().upper()
     env_sha = (expected_sha256 or os.getenv("VPA_MODEL_SHA256", "")).strip().upper()
-    target_sha = env_sha or meta_sha
+
+    if is_default_bundle and not expected_sha256 and not os.getenv("VPA_MODEL_SHA256"):
+        target_sha = TRUSTED_DEFAULT_BUNDLE_SHA256
+    else:
+        target_sha = env_sha or meta_sha
+
     if not target_sha:
         raise ModelUnavailableError("Expected model SHA-256 is missing.")
 
@@ -107,6 +117,32 @@ def load_verified_model(
     if len(model.coef_) != len(feature_names):
         raise ModelUnavailableError("Model coefficient dimension mismatch.")
 
+    if hasattr(model, "feature_names_in_") and list(model.feature_names_in_) != feature_names:
+        raise ModelUnavailableError("Estimator feature_names_in_ does not match feature_names.")
+
+    required_keys = (
+        "fixed_reference_year",
+        "reference_categories",
+        "brands",
+        "car_models",
+        "brand_to_models",
+        "supported_fuels",
+        "supported_seller_types",
+        "supported_transmissions",
+        "supported_owners",
+        "numeric_ranges",
+        "model_version",
+        "schema_version",
+    )
+    for req_key in required_keys:
+        if req_key not in bundle:
+            raise ModelUnavailableError(f"Model bundle missing required field: {req_key}")
+
+    if not isinstance(metadata.get("historical_metrics"), dict) or not isinstance(
+        metadata.get("reproduced_metrics"), dict
+    ):
+        raise ModelUnavailableError("Metadata metrics structure is invalid.")
+
     feature_index = {name: idx for idx, name in enumerate(feature_names)}
 
     return LoadedModelState(
@@ -127,8 +163,11 @@ def load_verified_model(
         schema_version=str(bundle["schema_version"]),
         historical_metrics=dict(metadata["historical_metrics"]),
         reproduced_metrics=dict(metadata["reproduced_metrics"]),
-        unseen_in_train_brands=list(bundle.get("unseen_in_train_brands", [])),
-        unseen_in_train_models_count=int(bundle.get("unseen_in_train_models_count", 0)),
+        unseen_in_train_brands=list(metadata.get("unseen_in_train_brands", bundle.get("unseen_in_train_brands", []))),
+        unseen_in_train_models=list(metadata.get("unseen_in_train_models", [])),
+        unseen_in_train_models_count=int(
+            metadata.get("unseen_in_train_models_count", bundle.get("unseen_in_train_models_count", 0))
+        ),
     )
 
 
@@ -178,6 +217,16 @@ def predict_price(state: LoadedModelState, payload: dict[str, Any]) -> tuple[flo
         raise ValueError("Model produced a non-finite prediction.")
 
     pred_warnings: list[str] = []
+    if payload["brand"] in state.unseen_in_train_brands:
+        pred_warnings.append(
+            f"Brand '{payload['brand']}' had zero occurrences in the 80% training split; "
+            "the model has no learned brand-specific coefficient for this selection."
+        )
+    if payload["car_model"] in state.unseen_in_train_models:
+        pred_warnings.append(
+            f"Vehicle variant '{payload['car_model']}' had zero occurrences in the 80% training split; "
+            "the model has no learned variant-specific coefficient for this selection."
+        )
     if raw_pred <= 0:
         pred_warnings.append(
             "Model 8 is an unconstrained ordinary least squares LinearRegression and produced a "

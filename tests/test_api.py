@@ -290,6 +290,8 @@ def test_synthetic_profiles_and_boundaries(client, model_state):
         {"year": 2030},
         {"seats": 5.5},
         {"max_power": True},
+        {"max_power": "74.0"},
+        {"mileage": "23.4"},
         {"unexpected_field": 123},
     ],
 )
@@ -347,3 +349,51 @@ def test_cors_headers(client):
         headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
     )
     assert "access-control-allow-origin" not in blocked.headers
+
+
+def test_streamed_oversized_body_and_cors_on_413(client):
+    def gen():
+        for _ in range(250):
+            yield b'{"pad":"' + b"x" * 100 + b'"}'
+
+    resp = client.post(
+        "/api/v1/predict",
+        content=gen(),
+        headers={"Origin": "http://localhost:5173", "Content-Type": "application/json"},
+    )
+    assert resp.status_code == 413
+    assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_rare_category_warning_for_unseen_train_variant(client, model_state):
+    assert len(model_state.unseen_in_train_models) > 0
+    rare_model = model_state.unseen_in_train_models[0]
+    rare_brand = next(b for b, models in model_state.brand_to_models.items() if rare_model in models)
+    resp = client.post(
+        "/api/v1/predict",
+        json={
+            "brand": rare_brand,
+            "car_model": rare_model,
+            "year": 2015,
+            "km_driven": 50000,
+            "engine": 1200,
+            "max_power": 80.0,
+            "mileage": 18.0,
+            "seats": 5,
+            "fuel": "Petrol",
+            "transmission": "Manual",
+            "seller_type": "Individual",
+            "owner": "First Owner",
+        },
+    )
+    assert resp.status_code == 200
+    warnings_text = " ".join(resp.json()["warnings"]).lower()
+    assert "zero occurrences in the 80% training split" in warnings_text
+
+
+def test_malformed_metadata_raises_model_unavailable(tmp_path):
+    bad_meta = tmp_path / "bad_meta.json"
+    bad_meta.write_text("{not-json", encoding="utf-8")
+    with pytest.raises(ModelUnavailableError):
+        load_verified_model(bundle_path=DEFAULT_BUNDLE_PATH, metadata_path=bad_meta)
+
