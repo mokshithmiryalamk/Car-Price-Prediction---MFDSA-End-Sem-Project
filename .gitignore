@@ -1,2 +1,9 @@
-.ipynb_checkpoints/Vehicle_Price_Analysis_Presentation_Final.pdf
+.ipynb_checkpoints/
+Vehicle_Price_Analysis_Presentation_Final.pdf
 Vehicle_Price_Analysis_Report (sample).pdf
+anaconda_projects/
+archive/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
